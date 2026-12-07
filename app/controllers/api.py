@@ -1,5 +1,7 @@
 from datetime import datetime
 import hashlib, json, logging
+import time
+from threading import Lock
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select, or_, func
@@ -16,8 +18,45 @@ from app.services.data_service import unique_or_409
 
 log = logging.getLogger("prepaid.api")
 router = APIRouter()
-try: cache = Redis.from_url(settings.redis_url, socket_connect_timeout=.15, socket_timeout=.15, decode_responses=True)
+try: cache = Redis.from_url(settings.redis_url, socket_connect_timeout=.15, socket_timeout=.15, decode_responses=True) if settings.cache_enabled else None
 except Exception: cache = None
+cache_down_until = 0.0
+memory_cache: dict[str, tuple[float, str]] = {}
+memory_cache_lock = Lock()
+
+def cache_is_available(): return bool(cache) and time.monotonic() >= cache_down_until
+
+def initialize_cache():
+    if not cache: return
+    try: cache.ping()
+    except RedisError: note_cache_failure("startup_ping")
+
+def note_cache_failure(operation: str):
+    global cache_down_until
+    cache_down_until = time.monotonic() + 15
+    log.warning("redis_cache_unavailable", extra={"extra_fields":{"operation":operation,"retry_after_seconds":15}})
+
+def read_plan_cache(key: str):
+    if cache_is_available():
+        try:
+            value=cache.get(key)
+            if value: return value
+        except RedisError: note_cache_failure("read")
+    with memory_cache_lock:
+        entry=memory_cache.get(key)
+        if entry and entry[0] > time.monotonic(): return entry[1]
+        memory_cache.pop(key,None)
+    return None
+
+def write_plan_cache(key: str, value: str):
+    now=time.monotonic()
+    with memory_cache_lock:
+        for expired in [k for k,(expires,_) in memory_cache.items() if expires <= now]: memory_cache.pop(expired,None)
+        if len(memory_cache) >= 1000 and key not in memory_cache: memory_cache.pop(next(iter(memory_cache)))
+        memory_cache[key]=(now+30,value)
+    if cache_is_available():
+        try: cache.setex(key,30,value)
+        except RedisError: note_cache_failure("write")
 
 def ensure(db, model, ident, message="Resource not found"):
     obj = db.get(model, ident)
@@ -27,11 +66,12 @@ def ensure(db, model, ident, message="Resource not found"):
 def page_payload(items, total, limit, offset): return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 def invalidate_plan_cache():
-    if not cache: return
+    with memory_cache_lock: memory_cache.clear()
+    if not cache_is_available(): return
     try:
         keys=list(cache.scan_iter(match="plans:*",count=100))
         if keys: cache.delete(*keys)
-    except RedisError: log.warning("redis_cache_invalidation_failed")
+    except RedisError: note_cache_failure("invalidate")
 
 @router.post("/auth/token", response_model=TokenOut, tags=["authentication"])
 @limiter.limit(settings.rate_limit)
@@ -68,11 +108,8 @@ def delete_circle(circle_id:int,db:Session=Depends(get_db),_=Depends(require_rol
 def list_plans(request:Request, q:str|None=None, circle_id:int|None=Query(None,gt=0), min_price_paise:int|None=Query(None,ge=0), max_price_paise:int|None=Query(None,ge=0), min_data_gb:float|None=Query(None,ge=0), active:bool=True, limit:int=Query(50,ge=1,le=100), offset:int=Query(0,ge=0), db:Session=Depends(get_db)):
     if min_price_paise is not None and max_price_paise is not None and min_price_paise > max_price_paise: raise HTTPException(422,"min_price_paise must not exceed max_price_paise")
     key="plans:"+hashlib.sha256(json.dumps([q,circle_id,min_price_paise,max_price_paise,min_data_gb,active,limit,offset]).encode()).hexdigest()
-    if cache:
-        try:
-            cached=cache.get(key)
-            if cached: return json.loads(cached)
-        except RedisError: log.warning("redis_cache_read_failed", extra={"path":str(request.url.path)})
+    cached=read_plan_cache(key)
+    if cached: return json.loads(cached)
     filters=[Plan.active==active]
     if q: filters.append(or_(Plan.name.ilike(f"%{q}%"),Plan.code.ilike(f"%{q}%")))
     if circle_id: filters.append(Plan.circle_id==circle_id)
@@ -82,9 +119,7 @@ def list_plans(request:Request, q:str|None=None, circle_id:int|None=Query(None,g
     total=db.scalar(select(func.count(Plan.id)).where(*filters)) or 0
     rows=db.scalars(select(Plan).where(*filters).order_by(Plan.price_paise).limit(limit).offset(offset)).all()
     out=page_payload([PlanOut.model_validate(x).model_dump() for x in rows],total,limit,offset)
-    if cache:
-        try: cache.setex(key,30,json.dumps(out))
-        except RedisError: log.warning("redis_cache_write_failed", extra={"path":str(request.url.path)})
+    write_plan_cache(key,json.dumps(out))
     return out
 @router.post("/plans",response_model=PlanOut,status_code=201,tags=["plans"])
 def create_plan(body:PlanIn,db:Session=Depends(get_db),_=Depends(require_roles("admin","staff"))):

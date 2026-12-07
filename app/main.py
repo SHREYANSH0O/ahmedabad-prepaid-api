@@ -11,7 +11,7 @@ from app.limiting import limiter
 from app.database import Base, engine, SessionLocal
 from app.models import *
 from app.services.data_service import seed
-from app.controllers.api import router
+from app.controllers.api import router, initialize_cache
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):
@@ -58,6 +58,7 @@ async def not_found(request,exc):
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(bind=engine)
+    initialize_cache()
     if settings.seed_on_start:
         with SessionLocal() as db: seed(db)
 

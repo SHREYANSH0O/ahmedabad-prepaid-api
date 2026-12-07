@@ -50,12 +50,12 @@ tests/test_api.py: 95 warnings
 Name                             Stmts   Miss  Cover   Missing
 --------------------------------------------------------------
 app\__init__.py                      0      0   100%
-app\config.py                       13      0   100%
+app\config.py                       14      0   100%
 app\controllers\__init__.py          0      0   100%
-app\controllers\api.py             195     11    94%   20, 33, 49-50, 74, 118-122, 179
+app\controllers\api.py             224     19    92%   22, 41-44, 58-59, 71-74, 89-90, 153-157, 214
 app\database.py                     13      4    69%   13-17
 app\limiting.py                      4      0   100%
-app\main.py                         57      5    91%   33-35, 50-51
+app\main.py                         58      5    91%   33-35, 50-51
 app\models\__init__.py               1      0   100%
 app\models\entities.py              82      0   100%
 app\repositories\__init__.py         0      0   100%
@@ -64,8 +64,9 @@ app\schemas\api.py                  75      0   100%
 app\security.py                     36      2    94%   19, 32
 app\services\__init__.py             0      0   100%
 app\services\data_service.py        23      0   100%
+app\start.py                         6      6     0%   1-8
 --------------------------------------------------------------
-TOTAL                              510     22    96%
+TOTAL                              547     36    93%
 Coverage HTML written to dir coverage_html
 
-13 passed, 308 warnings in 8.92s
+13 passed, 308 warnings in 9.91s

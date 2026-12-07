@@ -4,7 +4,7 @@ FastAPI service for comparing prepaid plans, managing subscriber accounts and ci
 
 ## Run it
 
-For the full stack, copy `.env.example` to `.env`, set long random values for `JWT_SECRET` and `POSTGRES_PASSWORD`, then run `docker compose up --build`. The API listens on `http://localhost:8000`; Postgres persists to a named volume and Redis caches plan searches. The container runs as an unprivileged user. `GET /health` is the health check.
+For the full stack, copy `.env.example` to `.env`, set long random values for `JWT_SECRET` and `POSTGRES_PASSWORD`, then run `docker compose up --build`. The API listens on `http://localhost:8000`; Postgres persists to a named volume and Redis caches plan searches. The container runs as an unprivileged user and starts four Uvicorn workers by default (`WEB_CONCURRENCY` can override this). Schema creation and seeding run before workers start. `GET /health` is the health check.
 
 For a quick local development run, create a virtual environment, install `requirements.txt`, and run `uvicorn app.main:app --reload`. Defaults use a local SQLite database. Seed demo logins are `admin@example.test` / `AdminPass!123`, `staff@example.test` / `StaffPass!123`, and `user@example.test` / `UserPass!123`. Change all credentials and signing secrets before using this outside development.
 
@@ -48,12 +48,12 @@ The generated OpenAPI document enumerates 31 HTTP operations (including health).
 - Authentication and plan search are rate limited; Redis failures degrade cache only, never API availability. For multi-replica production, configure a shared rate-limit backend or gateway policy.
 - Errors use JSON envelopes for validation, conflicts, missing resources and unexpected failures; sensitive request bodies and tokens are not logged.
 - Security headers are set on responses. Recharge writes validate plan status and circle; user input never selects the subscriber identity.
-- Redis caches plan searches for 30 seconds and mutations invalidate the cache.
+- Redis caches plan searches for 30 seconds and mutations invalidate the cache. If Redis is unavailable, requests fail over to a bounded per-process memory cache and retry Redis after a short circuit-break interval.
 
 Before production, use a managed secret for `JWT_SECRET`, HTTPS at the ingress, a migration system (e.g. Alembic), database backups, and a distributed rate limiter for multiple API replicas. Seed users are demo data only.
 
 ## Tests and performance
 
-Run `pytest` for unit/API tests and coverage; the configured report is printed and HTML is written to `coverage_html/`. The generated `test_report.txt` records the executed result. `loadtest/plans.js` uses k6 constant-arrival-rate at 200 requests/second for two minutes and asserts p95 latency below 300 ms and less than 1% errors. After `docker compose up`, run `k6 run loadtest/plans.js`; set `BASE_URL` and `DURATION` as needed. Performance depends on machine, database, network, and deployment sizing, so record results from the target-like environment before claiming the 200 RPS acceptance criterion.
+Run `python -m pytest` for unit/API tests and coverage; the configured report is printed and HTML is written to `coverage_html/`. The generated `test_report.txt` records the executed result. `loadtest/plans.js` uses k6 constant-arrival-rate at 200 requests/second for two minutes and asserts p95 latency below 300 ms, less than 1% errors, and no dropped iterations. After `docker compose up`, run `k6 run loadtest/plans.js`; set `BASE_URL`, `DURATION`, and `RATE` as needed. The local SQLite benchmark did not satisfy the 200 RPS target; see `loadtest_report.md`. Run this again against the PostgreSQL/Redis Compose deployment before making a production capacity claim.
 
-Artifacts: `openapi.json`, `postman_collection.json`, `Dockerfile`, `docker-compose.yml`, `tests/`, `test_report.txt`, and `loadtest/plans.js`.
+Artifacts: `openapi.json`, `postman_collection.json`, `Dockerfile`, `docker-compose.yml`, `tests/`, `test_report.txt`, `loadtest_report.md`, and `loadtest/plans.js`.

@@ -5,3 +5,4 @@ __pycache__/
 coverage_html/
 .coverage
 *.db
+loadtest_report.txt

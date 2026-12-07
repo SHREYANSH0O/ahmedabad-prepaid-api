@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     redis_url: str = "redis://localhost:6379/0"
+    cache_enabled: bool = True
     rate_limit: str = "120/minute"
     seed_on_start: bool = True
     environment: str = "development"
