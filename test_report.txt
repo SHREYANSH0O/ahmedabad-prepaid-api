@@ -1,0 +1,71 @@
+.............                                                            [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\testclient.py:40
+  C:\Users\shrey\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+..\..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\slowapi\extension.py:717
+..\..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\slowapi\extension.py:717
+  C:\Users\shrey\AppData\Local\Programs\Python\Python314\Lib\site-packages\slowapi\extension.py:717: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(func):
+
+..\..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\routing.py:233: 61 warnings
+  C:\Users\shrey\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\routing.py:233: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    is_coroutine = asyncio.iscoroutinefunction(dependant.call)
+
+..\..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\_utils.py:39: 65 warnings
+tests/test_api.py: 69 warnings
+  C:\Users\shrey\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\_utils.py:39: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    return asyncio.iscoroutinefunction(obj) or (callable(obj) and asyncio.iscoroutinefunction(obj.__call__))
+
+app\main.py:58
+  C:\Users\shrey\Documents\Codex\2026-12-07\summary-build-a-secure-tested-rest\outputs\prepaid-api\app\main.py:58: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+..\..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\applications.py:4495
+  C:\Users\shrey\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_api.py: 13 warnings
+  C:\Users\shrey\Documents\Codex\2026-12-07\summary-build-a-secure-tested-rest\outputs\prepaid-api\app\services\data_service.py:22: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    Subscriber(phone="9876543213", name="Ported Subscriber", email="ported@example.test", password_hash=hash_password("UserPass!123"), role="user", status="ported_out", circle_id=c.id, current_plan_id=plans[0].id, ported_out_at=__import__('datetime').datetime.utcnow())]
+
+tests/test_api.py: 95 warnings
+  C:\Users\shrey\AppData\Local\Programs\Python\Python314\Lib\site-packages\sqlalchemy\sql\schema.py:3624: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return util.wrap_callable(lambda ctx: fn(), fn)  # type: ignore
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+---------- coverage: platform win32, python 3.14.3-final-0 -----------
+Name                             Stmts   Miss  Cover   Missing
+--------------------------------------------------------------
+app\__init__.py                      0      0   100%
+app\config.py                       13      0   100%
+app\controllers\__init__.py          0      0   100%
+app\controllers\api.py             195     11    94%   20, 33, 49-50, 74, 118-122, 179
+app\database.py                     13      4    69%   13-17
+app\limiting.py                      4      0   100%
+app\main.py                         57      5    91%   33-35, 50-51
+app\models\__init__.py               1      0   100%
+app\models\entities.py              82      0   100%
+app\repositories\__init__.py         0      0   100%
+app\repositories\repository.py      11      0   100%
+app\schemas\api.py                  75      0   100%
+app\security.py                     36      2    94%   19, 32
+app\services\__init__.py             0      0   100%
+app\services\data_service.py        23      0   100%
+--------------------------------------------------------------
+TOTAL                              510     22    96%
+Coverage HTML written to dir coverage_html
+
+13 passed, 308 warnings in 8.92s
